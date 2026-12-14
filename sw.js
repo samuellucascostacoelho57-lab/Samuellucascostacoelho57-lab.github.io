@@ -1,4 +1,4 @@
-const C = 'nc-v35';
+const C = 'nc-v36';
 const PUSH_URL = '';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.allSettled(['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/peerjs.min.js', '/fonte-jakarta-400.woff2', '/fonte-jakarta-500.woff2', '/fonte-jakarta-600.woff2', '/fonte-jakarta-700.woff2', '/fonte-jakarta-800.woff2', '/fonte-bricolage-700.woff2', '/fonte-bricolage-800.woff2'].map(u => c.add(u)))));

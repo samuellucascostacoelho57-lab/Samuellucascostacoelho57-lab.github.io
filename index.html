@@ -2828,6 +2828,7 @@ async function notifEstado() {
   return Notification.permission;
 }
 async function atualizarPerm() {
+  if (window.NativeApp) { permOk = true; $('permissoes').hidden = true; return true; }   // dentro do aplicativo o próprio Android já cuida das permissões
   const nt = await notifEstado();
   const mic = await estadoPerm('microphone'), cam = await estadoPerm('camera');
   const est = v => v === 'granted' ? 'ok' : v === 'denied' ? 'nao' : 'falta';
