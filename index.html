@@ -11,8 +11,15 @@
 <meta name="application-name" content="sSschat">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-weight:400;font-style:normal;font-display:swap;src:url(fonte-jakarta-400.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:500;font-style:normal;font-display:swap;src:url(fonte-jakarta-500.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:600;font-style:normal;font-display:swap;src:url(fonte-jakarta-600.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:700;font-style:normal;font-display:swap;src:url(fonte-jakarta-700.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:800;font-style:normal;font-display:swap;src:url(fonte-jakarta-800.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:700;font-style:normal;font-display:swap;src:url(fonte-bricolage-700.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:800;font-style:normal;font-display:swap;src:url(fonte-bricolage-800.woff2) format('woff2')}
+</style>
 <style>
 :root{--fundo:#0e0b0c;--sup:#181315;--sup2:#231c1f;--linha:#ffffff12;--verm:#f0385a;--vesc:#c81e45;--texto:#f6f2f3;--fraco:#9e9296}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -640,7 +647,7 @@ html.com-selo #chamada .botoes button{flex-shrink:0}
 <div id="toast" role="status" hidden></div>
 <div id="ver" hidden><img alt="Foto ampliada"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ic = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
@@ -1277,7 +1284,7 @@ async function abrirSala(x) {
   conversas.forEach(v => { if (v.sala !== x) ouvirFundo(v); });
   desenharCanais();
   registrarPush();
-  if (ler('ntfy-visto') !== '1') telaNtfy();
+  if (window.NativeApp) ativarAvisosApp();   // dentro do aplicativo os avisos ligam sozinhos (sem tutorial)
 }
 const trocarSala = x => { if (x !== sala) abrirSala(x); else $('app').classList.remove('aberto'); };
 async function novoContato() {
@@ -2535,7 +2542,7 @@ function fecharAviso(tag) {
 }
 // ---- avisos com o app FECHADO (push de verdade) ----
 // O sSschat avisa o servidor de avisos (worker.js) e ele acorda o celular dos outros pelo push do Android/Chrome.
-const PUSH_URL = 'https://sherexchat-9db7.algoritimo57.workers.dev';
+const PUSH_URL = '';   // sem servidor externo de push: no aplicativo os avisos chegam pelo próprio serviço do app
 const VAPID_PUB = 'BNwPKGRtUK3dSlBQVgZxMJOngs6ZoisvowfKVYu5MG7NkK9OOPt09wPDnekT7oYDzRBhM2_v2nZS5ai2W2loDXc';
 const pushLigado = () => /^https:\/\//.test(PUSH_URL) && 'PushManager' in window;
 const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -2617,7 +2624,7 @@ async function avisarNtfy(sl, m) {
     const click = location.origin + '/?p=' + await tagSala(sl);
     for (const [de, p] of Object.entries(pessoas)) {
       if (de === eu || (m.para && m.para !== de) || !NTFY_OK.test(p.ntfy || '')) continue;
-      const base = { topic:p.ntfy, title:titulo, click };
+      const base = { topic:p.ntfy, title:titulo, click, tags:[eu] };   // tags: quem mandou (o app põe a foto certa)
       if (lig) ntfyPostar({ ...base, message:m.video ? 'Está te chamando por vídeo' : 'Está te ligando', priority:5 }, de);
       else if (m.tipo === 'perdida' || m.tipo === 'gfim') ntfyPostar({ ...base, message:'Ligação morta: você não atendeu', priority:4 }, de);
       else if (m.tipo === 'canal') ntfyPostar({ ...base, message:'Criou o espaço #' + String(m.canal).slice(0, 20) }, de);
@@ -2634,31 +2641,29 @@ async function ntfyPublicarPerfil() {   // conta (ou tira) o meu tópico em toda
     } catch {}
   }
 }
-function telaNtfy() {
-  if (document.querySelector('.fundo-folha.ntfy')) return;
-  gravar('ntfy-visto', '1');
-  if (!NTFY_OK.test(ler('ntfy-topico') || '')) gravar('ntfy-topico', 'sss-' + hex(crypto.getRandomValues(new Uint8Array(12))));
-  const topico = ler('ntfy-topico');
-  const f = el('div', 'fundo-folha ntfy'), j = el('div', 'janela');
-  const p = el('p', '', 'Para receber avisos com o site fechado:\n\n1. Baixe o aplicativo ntfy (é grátis).\n2. Abra o ntfy, toque no + e cole este código:\n\n' + topico + '\n\n3. Volte aqui e toque em "Já fiz, ativar".\n\nNão mostre esse código para ninguém. O texto das mensagens passa pelo servidor do ntfy sem a proteção do chat.');
-  p.style.cssText = 'white-space:pre-line;margin:0;font-size:14px;line-height:1.45;color:var(--fraco);overflow-wrap:anywhere;user-select:text';
-  const bt = (t, fn, c = '') => { const b = el('button', c, t); b.onclick = fn; return b; };
-  const abrir = u => () => window.open(u, '_blank', 'noopener');
-  j.append(el('strong', '', 'Avisos pelo ntfy'), p,
-    bt('Baixar para Android', abrir('https://play.google.com/store/apps/details?id=io.heckel.ntfy')),
-    bt('Baixar para iPhone', abrir('https://apps.apple.com/app/id1625396347')),
-    bt('Copiar código', () => navigator.clipboard.writeText(topico).then(() => toast('Código copiado!'), () => toast('Segure no código para copiar.'))),
-    bt('Já fiz, ativar', async () => {
-      gravar('ntfy-ligado', '1'); f.remove(); registrarPush();
-      ntfyPostar({ topic:topico, title:'sSschat', message:'Os avisos pelo ntfy estão funcionando!' });
-      toast('Ativado! Deve chegar um aviso de teste no ntfy.');
-      await ntfyPublicarPerfil();
-    }, 'forte'));
-  if (meuNtfy()) j.append(bt('Desativar avisos do ntfy', async () => { gravar('ntfy-ligado', '0'); f.remove(); registrarPush(); toast('Desativado.'); await ntfyPublicarPerfil(); }));
-  j.append(bt('Agora não', () => f.remove()));
-  f.append(j); document.body.append(f);
+// ---- aplicativo nativo: os avisos chegam pelo próprio sSschat (nome + foto de quem mandou) ----
+async function ativarAvisosApp() {
+  try {
+    if (!NTFY_OK.test(ler('ntfy-topico') || '')) gravar('ntfy-topico', 'sss-' + hex(crypto.getRandomValues(new Uint8Array(12))));
+    NativeApp.setTopic(ler('ntfy-topico'));
+    if (ler('ntfy-ligado') !== '1') { gravar('ntfy-ligado', '1'); registrarPush(); await ntfyPublicarPerfil(); }
+    sincronizarAvatares();
+  } catch {}
 }
-
+let avatarMarca = '';
+function sincronizarAvatares() {
+  try {
+    const m = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (!k || !k.startsWith('perfis:')) continue;
+      const p = JSON.parse(localStorage.getItem(k) || '{}');
+      for (const [id, v] of Object.entries(p)) if (v && FOTO_OK.test(v.foto || '') && v.foto.length < 300000) m[id] = { n:v.nome || '', f:v.foto };
+    }
+    const j = JSON.stringify(m), marca = j.length + ':' + Object.keys(m).length;
+    if (marca !== avatarMarca) { avatarMarca = marca; NativeApp.setAvatars(j); }
+  } catch {}
+}
+setInterval(() => { if (window.NativeApp) sincronizarAvatares(); }, 30000);
 const ultimoAviso = {};
 async function avisarFora(sl, m) {
   if (m) avisarNtfy(sl, m);
@@ -2710,7 +2715,6 @@ async function diagnosticoPush() {
   const bt = (t, fn, c = '') => { const b = el('button', c, t); b.onclick = fn; return b; };
   j.append(el('strong', '', 'Diagnóstico dos avisos'), p,
     bt('Enviar teste de novo', () => { f.remove(); testarPush(); }, 'forte'),
-    bt('Avisos pelo app ntfy', () => { f.remove(); telaNtfy(); }),
     bt('Dicas para a ligação não cair', () => { f.remove(); dicaSegundoPlano(); }),
     bt('Fechar', () => f.remove()));
   f.append(j); document.body.append(f);
@@ -2775,6 +2779,7 @@ function manterVivo(ligar) {
 }
 // durante uma ligação: toca um silêncio, mostra os controles na notificação de mídia e avisa que ainda está em ligação
 function ligacaoViva(ligar, titulo) {
+  try { window.NativeApp?.setCall(!!ligar); } catch {}   // aplicativo: liga/desliga o serviço que segura a ligação
   try {
     const ms = navigator.mediaSession;
     if (ligar) {

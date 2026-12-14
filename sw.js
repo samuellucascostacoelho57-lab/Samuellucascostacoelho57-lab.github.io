@@ -1,7 +1,7 @@
-const C = 'nc-v33';
-const PUSH_URL = 'https://sherexchat-9db7.algoritimo57.workers.dev';   // o mesmo endereço do index.html
+const C = 'nc-v35';
+const PUSH_URL = '';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/index.html', '/manifest.webmanifest', '/icon-192.png'])));
+  e.waitUntil(caches.open(C).then(c => Promise.allSettled(['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/peerjs.min.js', '/fonte-jakarta-400.woff2', '/fonte-jakarta-500.woff2', '/fonte-jakarta-600.woff2', '/fonte-jakarta-700.woff2', '/fonte-jakarta-800.woff2', '/fonte-bricolage-700.woff2', '/fonte-bricolage-800.woff2'].map(u => c.add(u)))));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
