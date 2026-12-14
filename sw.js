@@ -1,4 +1,4 @@
-const C = 'nc-v36';
+const C = 'nc-v37';
 const PUSH_URL = '';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.allSettled(['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/peerjs.min.js', '/fonte-jakarta-400.woff2', '/fonte-jakarta-500.woff2', '/fonte-jakarta-600.woff2', '/fonte-jakarta-700.woff2', '/fonte-jakarta-800.woff2', '/fonte-bricolage-700.woff2', '/fonte-bricolage-800.woff2'].map(u => c.add(u)))));
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(x => { const c = x.clone(); caches.open(C).then(h => h.put(r, c)); return x; })
+  e.respondWith(fetch(r, { cache:'no-cache' }).then(x => { const c = x.clone(); caches.open(C).then(h => h.put(r, c)); return x; })
     .catch(() => caches.match(r).then(m => m || caches.match('/index.html'))));
 });
 self.addEventListener('notificationclick', e => {
